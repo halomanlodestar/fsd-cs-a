@@ -1,26 +1,57 @@
 import http from "http";
+import os, { freemem, platform, totalmem } from "os";
+const port=4001;
+let body=undefined;
+const data = [];
+const server=http.createServer((req,res)=>{
+    const url=req.url;
+    if(url=="/" && req.method=="GET"){
+        res.end("<h1>Home Page</h1> ");
+    }
+    else if(url=="/about" && req.method=="GET"){
+        res.end(" <h1>About Page</h1>");
+    }
+    else if(url=="/contact" && req.method=="GET"){
+        res.end("<h1>contact Page</h1>");
+    }
+    else if(url=="/system" && req.method=="GET"){
+        const sysdata={
+            platform:os.platform(),
+            arch: os.arch(),
+            cpu: os.cpus().length,
+            totalmem: (os.totalmem()/1024**3).toFixed(2)+" GB",
+            freemem: (os.freemem()/1024**3).toFixed(2)+" GB"
+        }
+        res.setHeader("content-type","application/json");
+        res.end(JSON.stringify(sysdata));
+    }
+    else if(url=="/senddata" && req.method=="POST"){
+        
+        req.on("data",(chunk)=>{
+            body=body+chunk;
 
-const server = http.createServer((req, res) =>  {
-  const url = req.url;
-  if(url == "/"){
-    res.write("Home Page");
-  }
-  else if(url == "/about"){
-    res.write("About Page");
-  }
-  else if(url == "/contact"){
-    res.write("Contact Page");
-  }
-  else{
-    res.write("Error");
-  }
-  res.end();
+        })
+        req.on("end",()=>{
+            res.statusCode=201;
+            // console.log(body,"data send")
+            // res.end(body+"<h1>Send Data</h1>");
+            data.push(body);
+            res.end(JSON.stringifybody(data));
+
+        })
+        
+    }
+    else if(url=="/viewdata" && req.method=="GET"){
+        res.end(body+" <h1>View Data</h1>");
+    }
+    else{
+        res.statusCode=404;
+        res.end("<h1>Error Page</h1>")
+    }
+    
+
+
 })
-
-server.listen(4001, () => {
-  console.log("Server Running at http://localhost:4001");
+server.listen(port,()=>{
+    console.log(`Server is running on port http://localhost:${port}`);
 })
-
-// node --watch server.js
-// javascript ke objects ko json me convert krne ke liye hota h json.stringify()
-// json code ko javascript me convert krte h by json.parse()
